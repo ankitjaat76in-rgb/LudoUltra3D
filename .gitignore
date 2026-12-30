@@ -1,0 +1,6 @@
+node_modules/
+www/
+android/
+app-debug.apk
+.DS_Store
+*.log

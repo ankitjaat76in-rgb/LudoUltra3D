@@ -1,0 +1,12 @@
+{
+  "appId": "com.ludoultra3d.game",
+  "appName": "Ludo Ultra 3D",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0B0E14"
+  }
+}

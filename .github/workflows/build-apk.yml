@@ -1,0 +1,91 @@
+name: Build Android APK & Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Ludo Ultra 3D APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Prepare web directory (www/index.html)
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+
+      - name: Add Android platform (if not present)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Apply AndroidManifest.xml and LocalAudio MediaStore plugin
+        run: |
+          mkdir -p android/app/src/main/java/com/ludoultra3d/game
+          cp AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp android-plugin/LocalAudioPlugin.java android/app/src/main/java/com/ludoultra3d/game/LocalAudioPlugin.java
+          cp android-plugin/MainActivity.java android/app/src/main/java/com/ludoultra3d/game/MainActivity.java
+
+      - name: Sync Capacitor web assets & config to Android
+        run: npx cap sync android
+
+      - name: Grant execute permission on Gradle wrapper
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Copy APK to standard output path
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk app-debug.apk
+          ls -lh app-debug.apk
+
+      - name: Upload APK as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ludo-ultra-3d-debug-apk
+          path: app-debug.apk
+          retention-days: 30
+
+      - name: Publish Direct Download APK to GitHub Releases (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Ludo Ultra 3D — Latest Android APK"
+          body: |
+            Direct Android APK build of **Ludo Ultra 3D** with:
+            - Dark Glassmorphism 3D & Light Marble-Gold themes
+            - Smart AI Bots (Chulbul, Pro, Savage) & 10,000+ Hinglish Chat Bank
+            - Zero-Server WebRTC P2P Multiplayer (Room Code, QR Code & optional Voice Chat)
+            - Offline Local Music Player with **Android MediaStore Auto-Scan** (`READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE`)
+
+            **Install:** Download `app-debug.apk` below, open it on your Android phone, and allow "Install from unknown sources" if prompted.
+          files: app-debug.apk
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
